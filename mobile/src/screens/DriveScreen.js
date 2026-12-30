@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
   alertSub: { color: "#ffe4e6", fontSize: 12, textAlign: "center", marginTop: 3 },
   actionsContainer: {
     position: "absolute",
-    bottom: 24,
+    bottom: 14,
     left: 14,
     right: 14,
     gap: 8,

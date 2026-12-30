@@ -1,5 +1,5 @@
 export const API_BASE_URL = (
-  process.env.EXPO_PUBLIC_API_BASE_URL || "http://localhost:5000"
+  process.env.EXPO_PUBLIC_API_BASE_URL || "https://pot-hole-zka0.onrender.com"
 ).replace(/\/+$/, "");
 
 export const SAMPLE_INTERVAL_MS = 20; // 50Hz

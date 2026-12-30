@@ -54,8 +54,15 @@ class PotholeStore:
                 from supabase import create_client
 
                 self.client = create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
+                # Probe tables on startup so missing schema.sql fails over cleanly instead of 500s
+                self.client.table("potholes").select("id").limit(1).execute()
+                print("[store] Connected to Supabase PostgreSQL + PostGIS.")
             except Exception as exc:
-                print(f"[store] Failed to init Supabase client ({exc}); using demo fallback.")
+                print(
+                    f"[store] Supabase unavailable or schema.sql not applied yet ({exc}). "
+                    "Falling back to in_memory_demo mode."
+                )
+                self.client = None
                 self.use_supabase = False
 
         now = datetime.now(timezone.utc)
