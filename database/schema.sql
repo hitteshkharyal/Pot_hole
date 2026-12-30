@@ -4,9 +4,12 @@
 -- ==============================================================================
 -- Run this entire file in the Supabase SQL Editor (Project -> SQL Editor -> New Query)
 
--- 1. Extensions
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
-CREATE EXTENSION IF NOT EXISTS "postgis";
+-- 1. Extensions (installed in `extensions` schema so Supabase's public.rls_auto_enable
+-- trigger does not fail on public.spatial_ref_sys ownership)
+CREATE SCHEMA IF NOT EXISTS extensions;
+CREATE EXTENSION IF NOT EXISTS "pgcrypto" SCHEMA extensions;
+CREATE EXTENSION IF NOT EXISTS "postgis" SCHEMA extensions;
+SET search_path TO public, extensions;
 
 -- ==============================================================================
 -- 2. Custom Types (idempotent)
@@ -113,6 +116,7 @@ CREATE TABLE IF NOT EXISTS public.potholes (
 CREATE OR REPLACE FUNCTION public.sync_pothole_location()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SET search_path = public, extensions
 AS $$
 BEGIN
     NEW.location := ST_SetSRID(ST_MakePoint(NEW.longitude, NEW.latitude), 4326)::geography;
@@ -197,7 +201,7 @@ RETURNS TABLE (
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
     SELECT
         p.id,
@@ -256,7 +260,7 @@ RETURNS TABLE (
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
     SELECT
         p.id,
