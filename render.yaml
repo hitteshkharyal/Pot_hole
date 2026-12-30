@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: roadguard-pothole-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SUPABASE_JWKS_URL
+        sync: false
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: CLUSTER_RADIUS_METERS
+        value: "10"
+      - key: AUTO_REPAIR_SMOOTH_PASSES
+        value: "5"
+      - key: AUTO_REMOVE_FAKE_VOTES
+        value: "3"
+      - key: RETRAIN_THRESHOLD
+        value: "5"
+      - key: MIN_SPEED_KMH
+        value: "10.0"

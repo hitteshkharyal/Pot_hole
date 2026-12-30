@@ -1,0 +1,12 @@
+# Exclude node_modules, local envs, web/mobile apps from the unified API Docker build
+node_modules/
+backend/node_modules/
+web/
+mobile/
+.git/
+**/.env
+**/.env.local
+**/__pycache__/
+*.pyc
+*.log
+.expo/

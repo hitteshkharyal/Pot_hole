@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Ensure Leaflet map plays nicely with dark theme and z-indices */
+.leaflet-container {
+  background: #0f172a;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  z-index: 1;
+}
+
+.leaflet-popup-content-wrapper {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  border-radius: 0.75rem;
+}
+
+.leaflet-popup-tip {
+  background: #0f172a;
+  border: 1px solid #334155;
+}
+
+@keyframes pulse-border {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+  50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+}
+
+.alert-pulse {
+  animation: pulse-border 1.5s infinite;
+}
