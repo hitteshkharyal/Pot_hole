@@ -1,1 +1,0 @@
-"""Pothole ML Service package."""
