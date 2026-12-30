@@ -251,7 +251,7 @@ export default function DriveScreen() {
       {/* Top Status Bar */}
       <View style={styles.topBar}>
         <View>
-          <Text style={styles.brand}>RoadGuard AI</Text>
+          <Text style={styles.brand}>PathaRaksha AI</Text>
           <Text style={styles.status}>{statusText}</Text>
         </View>
         <View style={styles.speedPill}>

@@ -1,1 +1,1 @@
-"""Unified RoadGuard AI FastAPI Server (REST + WebSocket + ML Engine)."""
+"""Unified PathaRaksha AI FastAPI Server (REST + WebSocket + ML Engine)."""

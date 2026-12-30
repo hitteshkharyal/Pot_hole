@@ -27,10 +27,19 @@ const vehicleIcon = L.divIcon({
   iconAnchor: [9, 9],
 });
 
-function MapClickHandler({ manualPinMode, onManualPin }) {
+const destinationIcon = L.divIcon({
+  className: "destination-marker",
+  html: `<div style="width:20px;height:20px;border-radius:9999px;background:#10b981;border:3px solid #ffffff;box-shadow:0 0 14px #10b981;"></div>`,
+  iconSize: [20, 20],
+  iconAnchor: [10, 10],
+});
+
+function MapClickHandler({ manualPinMode, pickDestMode, onManualPin, onPickDestination }) {
   useMapEvents({
     click(e) {
-      if (manualPinMode && onManualPin) {
+      if (pickDestMode && onPickDestination) {
+        onPickDestination(e.latlng.lat, e.latlng.lng);
+      } else if (manualPinMode && onManualPin) {
         onManualPin(e.latlng.lat, e.latlng.lng);
       }
     },
@@ -51,10 +60,13 @@ function FollowVehicle({ center, follow }) {
 export default function PotholeMap({
   potholes = [],
   position,
+  destinationCoords = null,
   routeCoords = [],
   manualPinMode = false,
+  pickDestMode = false,
   followVehicle = false,
   onManualPin,
+  onPickDestination,
   onReportStatus,
 }) {
   const center = position ? [position.latitude, position.longitude] : [28.6139, 77.209];
@@ -63,10 +75,19 @@ export default function PotholeMap({
     : null;
 
   return (
-    <div className={`relative h-full w-full overflow-hidden rounded-2xl border border-slate-800 ${manualPinMode ? "cursor-crosshair" : ""}`}>
+    <div
+      className={`relative h-full w-full overflow-hidden rounded-2xl border border-slate-800 ${
+        manualPinMode || pickDestMode ? "cursor-crosshair" : ""
+      }`}
+    >
       {manualPinMode && (
         <div className="pointer-events-none absolute left-1/2 top-4 z-[450] -translate-x-1/2 rounded-full border border-amber-400/50 bg-amber-500/90 px-4 py-1.5 text-xs font-bold text-slate-950 shadow-lg">
           Click anywhere on the map to drop a pothole pin
+        </div>
+      )}
+      {pickDestMode && (
+        <div className="pointer-events-none absolute left-1/2 top-4 z-[450] -translate-x-1/2 rounded-full border border-emerald-400/50 bg-emerald-500/95 px-4 py-1.5 text-xs font-bold text-slate-950 shadow-lg">
+          Click anywhere on the map to set your destination
         </div>
       )}
 
@@ -78,7 +99,12 @@ export default function PotholeMap({
           maxZoom={19}
         />
 
-        <MapClickHandler manualPinMode={manualPinMode} onManualPin={onManualPin} />
+        <MapClickHandler
+          manualPinMode={manualPinMode}
+          pickDestMode={pickDestMode}
+          onManualPin={onManualPin}
+          onPickDestination={onPickDestination}
+        />
         <FollowVehicle center={center} follow={followVehicle} />
 
         {/* OSRM Route Polyline */}
@@ -87,6 +113,17 @@ export default function PotholeMap({
             positions={routeCoords}
             pathOptions={{ color: "#38bdf8", weight: 5, opacity: 0.85 }}
           />
+        )}
+
+        {/* Destination Marker */}
+        {destinationCoords && (
+          <Marker position={destinationCoords} icon={destinationIcon}>
+            <Popup>
+              <div className="text-xs font-semibold text-emerald-400">
+                Destination ({destinationCoords[0].toFixed(5)}, {destinationCoords[1].toFixed(5)})
+              </div>
+            </Popup>
+          </Marker>
         )}
 
         {/* 80-meter forward heading cone (+/- 45 deg) */}

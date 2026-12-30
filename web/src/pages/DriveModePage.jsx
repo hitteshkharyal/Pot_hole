@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import {
   MapPinPlus,
+  MapPin,
   Navigation,
   Volume2,
   VolumeX,
@@ -9,6 +10,7 @@ import {
   Compass,
   Play,
   Crosshair,
+  X,
 } from "lucide-react";
 import PotholeMap from "../components/PotholeMap";
 import AlertBanner from "../components/AlertBanner";
@@ -25,6 +27,8 @@ export default function DriveModePage({
   toast,
 }) {
   const [manualPinMode, setManualPinMode] = useState(false);
+  const [pickDestMode, setPickDestMode] = useState(false);
+  const [destinationCoords, setDestinationCoords] = useState(null);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [followVehicle, setFollowVehicle] = useState(false);
   const [destination, setDestination] = useState("");
@@ -53,12 +57,15 @@ export default function DriveModePage({
         return;
       }
       const dest = results[0];
+      const destLat = Number(dest.lat);
+      const destLng = Number(dest.lon);
       const route = await fetchOsrmRoute(
         position.latitude,
         position.longitude,
-        Number(dest.lat),
-        Number(dest.lon)
+        destLat,
+        destLng
       );
+      setDestinationCoords([destLat, destLng]);
       setRouteCoords(route.coordinates);
       setRouteInfo({
         label: dest.display_name.split(",").slice(0, 2).join(","),
@@ -71,6 +78,33 @@ export default function DriveModePage({
     } finally {
       setRoutingLoading(false);
     }
+  };
+
+  const handlePickDestination = async (lat, lng) => {
+    setPickDestMode(false);
+    setDestinationCoords([lat, lng]);
+    setRoutingLoading(true);
+    try {
+      const route = await fetchOsrmRoute(position.latitude, position.longitude, lat, lng);
+      setRouteCoords(route.coordinates);
+      setRouteInfo({
+        label: `Pinned Destination (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+        distanceKm: route.distanceKm,
+        durationMin: route.durationMin,
+      });
+      toast(`Route to map pin: ${route.distanceKm} km (~${route.durationMin} min)`, "success");
+    } catch (err) {
+      toast(err.message || "Could not compute route to selected point", "error");
+    } finally {
+      setRoutingLoading(false);
+    }
+  };
+
+  const handleClearRoute = () => {
+    setDestinationCoords(null);
+    setRouteCoords([]);
+    setRouteInfo(null);
+    setPickDestMode(false);
   };
 
   // Moves vehicle just south-west of the first active pothole to preview the 80m voice+visual alert
@@ -147,12 +181,37 @@ export default function DriveModePage({
             <Navigation className="h-3.5 w-3.5" />
             {routingLoading ? "Routing..." : "Start Route"}
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setManualPinMode(false);
+              setPickDestMode((v) => !v);
+            }}
+            className={`flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+              pickDestMode
+                ? "bg-emerald-500 text-slate-950"
+                : "border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+            }`}
+          >
+            <MapPin className="h-3.5 w-3.5" />
+            {pickDestMode ? "Cancel Map Selection" : "Pick Destination on Map"}
+          </button>
           {routeInfo && (
-            <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-2 text-[11px] text-sky-200">
-              <p className="font-semibold">{routeInfo.label}</p>
-              <p>
-                {routeInfo.distanceKm} km • ~{routeInfo.durationMin} min drive
-              </p>
+            <div className="flex items-start justify-between gap-2 rounded-lg border border-sky-500/30 bg-sky-500/10 p-2 text-[11px] text-sky-200">
+              <div>
+                <p className="font-semibold">{routeInfo.label}</p>
+                <p>
+                  {routeInfo.distanceKm} km • ~{routeInfo.durationMin} min drive
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleClearRoute}
+                className="rounded p-0.5 text-sky-300 hover:bg-sky-500/20"
+                title="Clear route"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             </div>
           )}
         </form>
@@ -177,7 +236,10 @@ export default function DriveModePage({
             ))}
           </div>
           <button
-            onClick={() => setManualPinMode((v) => !v)}
+            onClick={() => {
+              setPickDestMode(false);
+              setManualPinMode((v) => !v);
+            }}
             className={`flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
               manualPinMode
                 ? "bg-amber-500 text-slate-950"
@@ -246,10 +308,13 @@ export default function DriveModePage({
         <PotholeMap
           potholes={potholes}
           position={position}
+          destinationCoords={destinationCoords}
           routeCoords={routeCoords}
           manualPinMode={manualPinMode}
+          pickDestMode={pickDestMode}
           followVehicle={followVehicle}
           onManualPin={handleMapClickPin}
+          onPickDestination={handlePickDestination}
           onReportStatus={onReportStatus}
         />
       </main>

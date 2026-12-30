@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "RoadGuard AI",
-    "slug": "roadguard-ai-pothole",
+    "name": "PathaRaksha AI",
+    "slug": "patharaksha-ai-pothole",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
@@ -11,11 +11,12 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "RoadGuard AI uses GPS to detect potholes ahead within 80 meters and tag new detections.",
-        "NSMotionUsageDescription": "RoadGuard AI uses the accelerometer and gyroscope to detect road potholes while driving."
+        "NSLocationWhenInUseUsageDescription": "PathaRaksha AI uses GPS to detect potholes ahead within 80 meters and tag new detections.",
+        "NSMotionUsageDescription": "PathaRaksha AI uses the accelerometer and gyroscope to detect road potholes while driving."
       }
     },
     "android": {
+      "package": "com.patharaksha.ai",
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
@@ -26,7 +27,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow RoadGuard AI to access your location for 80m pothole alerts."
+          "locationWhenInUsePermission": "Allow PathaRaksha AI to access your location for 80m pothole alerts."
         }
       ]
     ]

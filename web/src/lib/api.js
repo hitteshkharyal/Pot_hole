@@ -6,16 +6,40 @@ export const WS_URL =
   import.meta.env.VITE_WS_URL ||
   `${API_BASE_URL.replace(/^http/, "ws")}/ws`;
 
+const TOKEN_KEY = "patharaksha_auth_token";
+
+export function getAuthToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setAuthToken(token) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 async function request(path, options = {}) {
+  const token = getAuthToken();
   const res = await fetch(`${API_BASE_URL}${path}`, {
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {}),
+    },
     ...options,
   });
   if (!res.ok) {
     let errText = `HTTP ${res.status}`;
     try {
       const data = await res.json();
-      errText = data.error || errText;
+      errText = data.detail || data.error || errText;
     } catch {
       errText = (await res.text()) || errText;
     }
@@ -25,6 +49,25 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  // Auth
+  signup: (email, password, name = "") =>
+    request("/api/auth/signup", {
+      method: "POST",
+      body: JSON.stringify({ email, password, name }),
+    }),
+  login: (email, password) =>
+    request("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  me: () => request("/api/auth/me"),
+  changePassword: (current_password, new_password) =>
+    request("/api/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify({ current_password, new_password }),
+    }),
+
+  // Core
   health: () => request("/api/health"),
   getPotholes: (status = "active") => request(`/api/potholes?status=${encodeURIComponent(status)}`),
   getPotholesAhead: (lat, lng, radius = 80) =>

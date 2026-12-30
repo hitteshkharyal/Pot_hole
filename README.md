@@ -1,4 +1,4 @@
-# RoadGuard AI — Pothole Detection & Driver Alert System
+# PathaRaksha AI (पथरक्षा) — Pothole Detection & Driver Alert System
 
 A production-ready, **100% free-API**, zero-false-positive pothole detection and driver alert platform supporting:
 1. **Native Mobile App (React Native / Expo)** using the smartphone's built-in 50Hz accelerometer, gyroscope, and GPS.

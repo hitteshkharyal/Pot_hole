@@ -1,5 +1,5 @@
 # ==============================================================================
-# RoadGuard AI — Single Unified Python FastAPI + ML Service for Render
+# PathaRaksha AI — Single Unified Python FastAPI + ML Service for Render
 # ==============================================================================
 FROM python:3.11-slim
 

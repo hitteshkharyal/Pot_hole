@@ -1,23 +1,47 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Navbar from "./components/Navbar";
+import ChangePasswordModal from "./components/ChangePasswordModal";
+import LandingPage from "./pages/LandingPage";
+import AuthPage from "./pages/AuthPage";
 import DriveModePage from "./pages/DriveModePage";
 import FirmwarePage from "./pages/FirmwarePage";
 import AdminPage from "./pages/AdminPage";
-import { api } from "./lib/api";
+import { api, getAuthToken, setAuthToken } from "./lib/api";
 import { useGeolocation } from "./hooks/useGeolocation";
 import { useTelemetrySocket } from "./hooks/useTelemetrySocket";
 
 export default function App() {
+  const [user, setUser] = useState(null);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [screen, setScreen] = useState("landing"); // 'landing' | 'login' | 'signup'
   const [activeTab, setActiveTab] = useState("drive");
   const [gpsSource, setGpsSource] = useState("browser");
   const [deviceToken, setDeviceToken] = useState("pothole-esp-001");
   const [potholes, setPotholes] = useState([]);
   const [pendingCount, setPendingCount] = useState(0);
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState(null);
 
   const toast = useCallback((text, type = "info") => {
     setToastMsg({ text, type });
     setTimeout(() => setToastMsg(null), 3500);
+  }, []);
+
+  // Restore session on page refresh
+  useEffect(() => {
+    const token = getAuthToken();
+    if (!token) {
+      setAuthChecking(false);
+      return;
+    }
+    api
+      .me()
+      .then((res) => setUser(res.user))
+      .catch(() => {
+        setAuthToken("");
+        setUser(null);
+      })
+      .finally(() => setAuthChecking(false));
   }, []);
 
   const loadPotholes = useCallback(async () => {
@@ -34,23 +58,25 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    loadPotholes();
-  }, [loadPotholes]);
+    if (user) loadPotholes();
+  }, [user, loadPotholes]);
 
   const { position: browserPos, setPosition: setBrowserPos } = useGeolocation({
-    enabled: gpsSource === "browser",
+    enabled: Boolean(user) && gpsSource === "browser",
   });
 
   const handleWsEvent = useCallback(
     (msg) => {
       if (
-        ["pothole_created", "pothole_updated", "pothole_removed", "pothole_repaired"].includes(
-          msg.type
-        )
+        [
+          "pothole_created",
+          "pothole_updated",
+          "pothole_removed",
+          "pothole_repaired",
+          "removal_request_created",
+          "removal_request_updated",
+        ].includes(msg.type)
       ) {
-        loadPotholes();
-      }
-      if (msg.type === "removal_request_created" || msg.type === "removal_request_updated") {
         loadPotholes();
       }
     },
@@ -62,14 +88,14 @@ export default function App() {
     deviceToken,
   });
 
-  // Push browser GPS to backend so hardware running in device_browser_gps mode can pair with it
   useEffect(() => {
-    if (gpsSource === "browser" && connected && browserPos) {
+    if (user && gpsSource === "browser" && connected && browserPos) {
       sendGps(browserPos);
     }
-  }, [gpsSource, connected, browserPos, sendGps]);
+  }, [user, gpsSource, connected, browserPos, sendGps]);
 
-  const activePosition = gpsSource === "hardware" && lastHardwareGps ? lastHardwareGps : browserPos;
+  const activePosition =
+    gpsSource === "hardware" && lastHardwareGps ? lastHardwareGps : browserPos;
 
   const handleManualPin = async (lat, lng, severity = "medium") => {
     try {
@@ -102,6 +128,42 @@ export default function App() {
     }
   };
 
+  const handleLogout = () => {
+    setAuthToken("");
+    setUser(null);
+    setActiveTab("drive");
+    setScreen("landing");
+    toast("Logged out successfully", "info");
+  };
+
+  if (authChecking) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+        Loading PathaRaksha AI...
+      </div>
+    );
+  }
+
+  // Unauthenticated views: Landing Page & Login/Sign Up Page
+  if (!user) {
+    if (screen === "login" || screen === "signup") {
+      return (
+        <AuthPage
+          initialMode={screen}
+          onBack={() => setScreen("landing")}
+          onAuthSuccess={(authedUser) => {
+            setUser(authedUser);
+            setActiveTab(authedUser.role === "admin" ? "admin" : "drive");
+            toast(`Welcome back, ${authedUser.name || authedUser.email}!`, "success");
+          }}
+        />
+      );
+    }
+    return <LandingPage onNavigateAuth={(mode) => setScreen(mode)} />;
+  }
+
+  const isAdmin = user.role === "admin";
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <Navbar
@@ -111,6 +173,9 @@ export default function App() {
         setGpsSource={setGpsSource}
         wsConnected={connected}
         pendingCount={pendingCount}
+        user={user}
+        onOpenChangePassword={() => setPasswordModalOpen(true)}
+        onLogout={handleLogout}
       />
 
       {activeTab === "drive" && (
@@ -134,13 +199,20 @@ export default function App() {
         />
       )}
 
-      {activeTab === "admin" && (
+      {activeTab === "admin" && isAdmin && (
         <AdminPage onDataChanged={loadPotholes} toast={toast} />
       )}
 
+      <ChangePasswordModal
+        open={passwordModalOpen}
+        onClose={() => setPasswordModalOpen(false)}
+        user={user}
+        toast={toast}
+      />
+
       {toastMsg && (
         <div
-          className={`fixed bottom-5 right-5 z-[1100] rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-2xl ${
+          className={`fixed bottom-5 right-5 z-[1300] rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-2xl ${
             toastMsg.type === "error"
               ? "border-rose-500/40 bg-rose-950 text-rose-200"
               : toastMsg.type === "success"

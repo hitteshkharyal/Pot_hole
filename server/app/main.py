@@ -1,5 +1,5 @@
 """
-Unified RoadGuard AI Server — FastAPI + WebSocket + ML Classifier + Firmware Generator.
+Unified PathaRaksha AI Server — FastAPI + WebSocket + ML Classifier + Firmware Generator.
 Runs as ONE single Python service (ideal for Render Free Tier).
 """
 from __future__ import annotations
@@ -7,10 +7,12 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
+
+from app.auth import auth_store, decode_token
 
 from app.config import (
     AUTO_REMOVE_FAKE_VOTES,
@@ -26,7 +28,7 @@ from app.pothole_store import store
 from app.ws import ws_manager
 
 app = FastAPI(
-    title="RoadGuard AI Unified API",
+    title="PathaRaksha AI Unified API",
     description="Single-service FastAPI backend combining Pothole REST API, WebSocket hub, ESP32/NodeMCU firmware generator, and ML classifier.",
     version="2.0.0",
 )
@@ -119,6 +121,74 @@ class FirmwareGenerateRequest(BaseModel):
     format: str = "download"  # 'download' | 'json'
 
 
+class SignupRequest(BaseModel):
+    email: str
+    password: str
+    name: str = ""
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+
+def _get_current_user(authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Authentication required")
+    token = authorization.split(" ", 1)[1].strip()
+    payload = decode_token(token)
+    if not payload:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    user = auth_store.get_user_by_id(payload["sub"])
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
+    return user
+
+
+# ==============================================================================
+# Auth Routes (/api/auth/*)
+# ==============================================================================
+@app.post("/api/auth/signup", status_code=201)
+def auth_signup(req: SignupRequest) -> Dict[str, Any]:
+    try:
+        return auth_store.register(email=req.email, password=req.password, name=req.name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/auth/login")
+def auth_login(req: LoginRequest) -> Dict[str, Any]:
+    try:
+        return auth_store.login(email=req.email, password=req.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+
+@app.get("/api/auth/me")
+def auth_me(user: Dict[str, Any] = Depends(_get_current_user)) -> Dict[str, Any]:
+    return {"user": user}
+
+
+@app.post("/api/auth/change-password")
+def auth_change_password(
+    req: ChangePasswordRequest,
+    user: Dict[str, Any] = Depends(_get_current_user),
+) -> Dict[str, Any]:
+    try:
+        return auth_store.change_password(
+            user_id=user["id"],
+            current_password=req.current_password,
+            new_password=req.new_password,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 # ==============================================================================
 # Health & Direct ML Routes
 # ==============================================================================
@@ -127,7 +197,7 @@ class FirmwareGenerateRequest(BaseModel):
 def health_check() -> Dict[str, Any]:
     return {
         "status": "ok",
-        "service": "roadguard-unified-fastapi",
+        "service": "patharaksha-unified-fastapi",
         "storage_mode": store.storage_mode,
         "ml_service_reachable": model_manager.model is not None,
         "model_loaded": model_manager.model is not None,

@@ -20,7 +20,7 @@ class ConnectionManager:
         await websocket.send_json(
             {
                 "type": "connected",
-                "message": "Connected to RoadGuard AI FastAPI live telemetry stream",
+                "message": "Connected to PathaRaksha AI FastAPI live telemetry stream",
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
         )
