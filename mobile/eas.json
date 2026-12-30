@@ -14,7 +14,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://patharaksha-pothole-api.onrender.com"
+        "EXPO_PUBLIC_API_BASE_URL": "https://pot-hole-zka0.onrender.com"
       }
     },
     "production": {
