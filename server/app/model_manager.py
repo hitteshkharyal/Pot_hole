@@ -47,11 +47,18 @@ class ModelManager:
     def load_or_bootstrap(self) -> None:
         with self._lock:
             if self.model_path.exists():
-                payload = joblib.load(self.model_path)
-                self.model = payload["model"] if isinstance(payload, dict) else payload
-                if self.metrics_path.exists():
-                    self.metrics = json.loads(self.metrics_path.read_text(encoding="utf-8"))
-                return
+                try:
+                    payload = joblib.load(self.model_path)
+                    self.model = payload["model"] if isinstance(payload, dict) else payload
+                    if self.metrics_path.exists():
+                        self.metrics = json.loads(self.metrics_path.read_text(encoding="utf-8"))
+                    return
+                except Exception as exc:
+                    print(
+                        f"[model_manager] Failed to load {self.model_path} "
+                        f"(likely scikit-learn version mismatch): {exc}. "
+                        "Re-bootstrapping model cleanly with current environment..."
+                    )
             self.train_and_save(extra_samples=[])
 
     def train_and_save(
