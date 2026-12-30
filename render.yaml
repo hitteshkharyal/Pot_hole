@@ -6,6 +6,8 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     envVars:
+      - key: PORT
+        value: "10000"
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY
@@ -22,6 +24,8 @@ services:
         sync: false
       - key: CORS_ORIGIN
         value: "*"
+      - key: SAMPLE_RATE_HZ
+        value: "50.0"
       - key: CLUSTER_RADIUS_METERS
         value: "10"
       - key: AUTO_REPAIR_SMOOTH_PASSES

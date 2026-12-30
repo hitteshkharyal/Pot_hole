@@ -18,7 +18,8 @@ from app.config import (
     AUTO_REMOVE_FAKE_VOTES,
     AUTO_REPAIR_SMOOTH_PASSES,
     CLUSTER_RADIUS_METERS,
-    CORS_ORIGIN,
+    CORS_ALLOW_ALL,
+    CORS_ORIGINS,
     RETRAIN_THRESHOLD,
     SAMPLE_RATE_HZ,
 )
@@ -35,8 +36,8 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"] if CORS_ORIGIN == "*" else [CORS_ORIGIN],
-    allow_credentials=True,
+    allow_origins=["*"] if CORS_ALLOW_ALL else CORS_ORIGINS,
+    allow_credentials=not CORS_ALLOW_ALL,
     allow_methods=["*"],
     allow_headers=["*"],
 )

@@ -7,7 +7,13 @@ load_dotenv(BASE_DIR / ".env")
 
 PORT = int(os.getenv("PORT", "5000"))
 HOST = os.getenv("HOST", "0.0.0.0")
-CORS_ORIGIN = os.getenv("CORS_ORIGIN", "*")
+CORS_ORIGIN = os.getenv("CORS_ORIGIN", "*").strip()
+CORS_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in CORS_ORIGIN.split(",")
+    if origin.strip()
+] or ["*"]
+CORS_ALLOW_ALL = "*" in CORS_ORIGINS
 
 MODEL_PATH = Path(os.getenv("MODEL_PATH", str(BASE_DIR / "model.joblib")))
 METRICS_PATH = Path(os.getenv("METRICS_PATH", str(BASE_DIR / "model_metrics.json")))
